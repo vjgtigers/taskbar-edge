@@ -1,25 +1,77 @@
 # Taskbar Edge
 
-A Windows tray utility for bottom-aligned, auto-hidden Explorer taskbars. Run **dist\TaskbarEdge.exe** and look for the white chevron over a mint line in the notification area. Keep the other files in the same folder. Launching again leaves the first instance running. No administrator access or sign-in registration is needed.
+Move your mouse to the bottom of a maximized window and get a **vertical resize cursor** instead of your taskbar? Taskbar Edge is a small Windows tray utility that brings the hidden taskbar back in front of the window. Hover at the edge to reveal it as usual. There's no need to drag.
 
-Right-click the icon for controls.
+![Illustration of the same maximized window on two screens. On the left the cursor turns into a resize arrow. On the right the taskbar slides up.](docs/taskbar-edge.gif)
 
-- **Repair now** makes one attempt on covered taskbars, including full-screen apps. Double-clicking does the same.
-- **Pause protection** stops automatic repairs until you resume.
-- **Include full-screen apps** opts into automatic repairs when the active window's client area covers the entire monitor. This can affect games and video players.
-- **Exit Taskbar Edge** quits the utility. Explorer continues to handle auto-hide.
+## Will it work on my setup?
 
-The utility checks every 300 ms and refreshes its list of monitors and Explorer taskbars every three seconds. When a maximized or screen-sized window covers the bottom center of a lowered taskbar, it raises that taskbar without moving it or requesting focus. It checks that Explorer regained the edge and backs off between attempts. It does not read window titles, capture input, or simulate the Windows key. It cannot fix an unresponsive Explorer or Start process.
+- Use the standard **Windows Explorer taskbar** with **auto-hide enabled** and the taskbar at the **bottom** of the screen. Taskbar Edge checks each display independently.
+- Tested on Windows 10 22H2 (build 19045) with three monitors. Windows 11 is untested.
+- If the taskbar appears normally but the Windows key won't open Start, this utility won't fix that. It can't recover a frozen Explorer or Start menu.
 
-## Build and check
+## Build and run
 
-Use Windows with the .NET 8 SDK. Running the published build requires the .NET 8 Desktop Runtime. Exit the running utility before republishing.
+The repository contains source code. To create `TaskbarEdge.exe` on Windows, install the [**.NET 8 SDK**](https://dotnet.microsoft.com/en-us/download/dotnet/8.0), which includes the desktop runtime.
+
+1. Clone the repository or select **Code → Download ZIP** on GitHub and extract it.
+2. Open PowerShell in the folder containing `TaskbarEdge.csproj`. If you're updating an existing build, exit Taskbar Edge from the tray first.
+3. Run these commands.
 
 ```powershell
 dotnet publish .\TaskbarEdge.csproj -c Release -o .\dist
+.\dist\TaskbarEdge.exe
+```
+
+Look for a **white chevron over a mint line** near the clock. Check the hidden icons menu if you don't see it. There's no main window or administrator prompt. Launching the app again leaves the first instance running.
+
+To run the build on another PC, copy the **entire `dist` folder** and install the [.NET 8 Desktop Runtime for Windows](https://dotnet.microsoft.com/en-us/download/dotnet/8.0) there.
+
+## Tray controls
+
+Right-click the icon to open the menu. The first line shows how many taskbars are being monitored and how many repairs succeeded since launch.
+
+![Example tray menu showing three monitored taskbars and one successful repair](docs/tray-menu.png)
+
+| Control | What it does |
+| --- | --- |
+| **Repair now** or double-click the icon | Tries once on all covered taskbars, even while paused or in full-screen apps. |
+| **Pause protection** / **Resume protection** | Stops or restarts automatic checks. |
+| **Include full-screen apps** | Allows automatic repairs over full-screen games and video. Off by default. |
+| **Exit Taskbar Edge** | Stops the utility. Windows keeps your auto-hide setting. |
+
+### Start at sign-in (optional)
+
+Keep the published folder in a permanent location. Press **Win + R**, enter `shell:startup`, and press **Enter**. In the [Startup folder](https://support.microsoft.com/en-us/windows/experience/startup-boot/configure-startup-applications-in-windows), right-click an empty area, choose **New → Shortcut**, and browse to `TaskbarEdge.exe`. Remove that shortcut to stop launching at sign-in.
+
+## Troubleshooting
+
+| Symptom | What to try |
+| --- | --- |
+| **Waiting for an auto-hide taskbar** | Check the taskbar position and auto-hide setting in Windows. Allow three seconds for the display list to refresh. |
+| **Edge still covered. Retrying…** | Try **Repair now**, then hover at the bottom center of the affected display. If that fails, restore the covering window to a smaller size and try again. |
+| The taskbar appears over a game or video | Turn off **Include full-screen apps** or pause protection. Manual repairs always include full-screen apps. |
+
+## How it works
+
+A maximized window's resize border can cover the last two pixels of a display. When that happens, the window gets the mouse movement that would normally reveal the taskbar.
+
+Every 300 ms, Taskbar Edge checks whether an auto-hidden taskbar has lost its topmost position. If a maximized or screen-sized window covers the bottom center of that display, the utility raises the taskbar without moving it or requesting focus. It verifies that Explorer regained the edge and waits before retrying. Explorer still controls when the taskbar slides in and out.
+
+Taskbar Edge doesn't read window titles, capture keystrokes, or simulate Windows-key presses.
+
+## Verification
+
+Run the 48 checks against simulated screen layouts without touching the desktop.
+
+```powershell
 dotnet run --project .\checks\TaskbarEdge.Checks.csproj -c Release
 ```
 
-The default checks use synthetic screen rectangles. Append `-- --status` to report the current taskbar state or `-- --live` to run the repair once and check that the next scan leaves the edge alone.
+For diagnostics on a desktop with at least one auto-hidden Explorer taskbar, append `-- --status` to report each display's state. `edge=True` means Explorer owns the bottom-center pixel. Use `-- --live` instead only if you want to allow a real repair and a follow-up scan.
 
-To test by hand, maximize a window that previously blocked an edge, move the pointer to the very bottom and wait for the taskbar to slide up. Confirm the app still has focus, then move away and check that the taskbar retracts. Repeat on each display.
+To check manually, maximize the window that previously blocked the taskbar. Hover at the bottom of each display, then move away. The taskbar should appear and retract while the app keeps focus.
+
+## License
+
+Taskbar Edge is licensed under the [GNU General Public License, version 3 only](LICENSE) (`GPL-3.0-only`).

@@ -13,6 +13,7 @@
     <NuGetAudit>false</NuGetAudit>
   </PropertyGroup>
   <ItemGroup>
+    <None Update="LICENSE" CopyToPublishDirectory="PreserveNewest" />
     <Compile Remove="checks/**/*.cs" />
     <InternalsVisibleTo Include="TaskbarEdge.Checks" />
   </ItemGroup>
