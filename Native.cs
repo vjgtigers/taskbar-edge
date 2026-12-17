@@ -7,6 +7,7 @@ internal static class Native
 {
     private const uint AbmGetAutoHideBarEx = 11, AbeBottom = 3;
     private const int GwlExStyle = -20, WsExTopmost = 8;
+    private const int GwlStyle = -16, ResizableCaption = 0x00C00000 | 0x00040000; // WS_CAPTION | WS_THICKFRAME
     private const uint GaRoot = 2;
     private const uint NoSize = 1, NoMove = 2, NoActivate = 0x10, NoOwnerZOrder = 0x200;
     private static readonly nint Topmost = -1;
@@ -52,6 +53,9 @@ internal static class Native
     }
 
     internal static bool IsTopmost(nint handle) => (GetWindowLong(handle, GwlExStyle) & WsExTopmost) != 0;
+
+    internal static bool HasResizableCaption(nint handle) =>
+        (GetWindowLong(handle, GwlStyle) & ResizableCaption) == ResizableCaption;
 
     internal static Rectangle Bounds(nint handle) =>
         GetWindowRect(handle, out var bounds) ? bounds.Bounds : Rectangle.Empty;

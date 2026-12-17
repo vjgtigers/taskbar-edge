@@ -21,11 +21,13 @@ internal sealed class EdgeGuard
     // A maximized window with a two-pixel resize border can own the entire
     // auto-hide strip even though its client area ends above that strip.
     internal static bool ShouldRaise(Bar bar, Rectangle strip, nint owner,
-        Rectangle window, Rectangle client, bool maximized, bool includeFullScreen)
+        Rectangle window, Rectangle client, bool maximized, bool framed, bool includeFullScreen)
     {
         if (owner == 0 || owner == bar.Handle || !strip.Contains(bar.Probe) ||
             !window.Contains(bar.Probe) || client.IsEmpty) return false;
-        if (client.Contains(bar.Screen) && !includeFullScreen) return false;
+        // A normal resizable window can extend past a monitor while its client
+        // covers every pixel. Preserve exact-screen and borderless full-screen apps.
+        if (client.Contains(bar.Screen) && !includeFullScreen && (!framed || window == bar.Screen)) return false;
         return maximized || window.Contains(bar.Screen);
     }
 
@@ -44,14 +46,14 @@ internal sealed class EdgeGuard
         foreach (var bar in bars)
         {
             if (stop.IsCancellationRequested) break;
-            if (!manual && (Native.IsTopmost(bar.Handle) ||
-                nextAttempt.GetValueOrDefault(bar.Handle) > now)) continue;
+            if (!manual && nextAttempt.GetValueOrDefault(bar.Handle) > now) continue;
 
+            // Explorer can retain WS_EX_TOPMOST while another window owns the edge.
             nint owner = Native.OwnerAt(bar.Probe);
             if (owner == 0 || owner == bar.Handle) continue;
             if (!manual && !ShouldRaise(bar, Native.Bounds(bar.Handle), owner,
                 Native.Bounds(owner), Native.ClientBounds(owner), Native.IsZoomed(owner),
-                includeFullScreen)) continue;
+                Native.HasResizableCaption(owner), includeFullScreen)) continue;
 
             // Explorer may restart or the user may change auto-hide during a scan.
             if (Native.AutoHideBar(bar.Screen) != bar.Handle || !Native.IsExplorerBar(bar.Handle)

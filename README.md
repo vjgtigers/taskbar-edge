@@ -56,13 +56,13 @@ Keep the published folder in a permanent location. Press **Win + R**, enter `she
 
 A maximized window's resize border can cover the last two pixels of a display. When that happens, the window gets the mouse movement that would normally reveal the taskbar.
 
-Every 300 ms, Taskbar Edge checks whether an auto-hidden taskbar has lost its topmost position. If a maximized or screen-sized window covers the bottom center of that display, the utility raises the taskbar without moving it or requesting focus. It verifies that Explorer regained the edge and waits before retrying. Explorer still controls when the taskbar slides in and out.
+Every 300 ms, Taskbar Edge checks which window receives mouse input at the bottom center of each display. Explorer can still report a taskbar as topmost when another window receives that input. The utility raises covered taskbars without moving them or requesting focus, then verifies ownership and waits before retrying. Ordinary resizable windows can extend beyond the display. Exact-screen video and borderless games are excluded by default.
 
 Taskbar Edge doesn't read window titles, capture keystrokes, or simulate Windows-key presses.
 
 ## Verification
 
-Run the 48 checks against simulated screen layouts without touching the desktop.
+Run the 64 checks against simulated screen layouts without touching the desktop.
 
 ```powershell
 dotnet run --project .\checks\TaskbarEdge.Checks.csproj -c Release

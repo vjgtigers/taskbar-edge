@@ -19,11 +19,17 @@ internal static class Checks
             var bar = new Bar(monitor, 1);
             var hidden = new Rectangle(left, 1078, 1920, 40);
             var client = new Rectangle(left, 0, 1920, 1078);
-            bool Check(nint owner, Rectangle bounds, Rectangle area, bool max, bool include = false) =>
-                EdgeGuard.ShouldRaise(bar, hidden, owner, bounds, area, max, include);
+            bool Check(nint owner, Rectangle bounds, Rectangle area, bool max, bool include = false, bool framed = false) =>
+                EdgeGuard.ShouldRaise(bar, hidden, owner, bounds, area, max, framed, include);
 
             Expect(bar.Probe == new Point(left + 960, 1079), "edge location");
             Expect(Check(2, monitor, client, true), "two-pixel resize border");
+            var maximized = Rectangle.Inflate(monitor, 8, 8);
+            var oversized = new Rectangle(left, 0, 1934, 1080);
+            Expect(Check(2, maximized, monitor, true, framed: true), "maximized Brave with full-height client");
+            Expect(Check(2, oversized, oversized, false, framed: true), "resizable ChatGPT window past screen");
+            Expect(!Check(2, oversized, oversized, false), "oversized borderless game");
+            Expect(!Check(2, monitor, monitor, true, framed: true), "exact-screen video with retained frame");
             Expect(!Check(1, monitor, client, true), "working taskbar");
             Expect(!Check(0, monitor, client, true), "no desktop access");
             Expect(!Check(2, monitor, Rectangle.Empty, true), "unknown client");
@@ -33,9 +39,9 @@ internal static class Checks
             Expect(!Check(2, new Rectangle(left, 990, 1920, 90), client, false), "popup");
             Expect(!Check(2, client, client, true), "uncovered edge");
             Expect(!EdgeGuard.ShouldRaise(bar, new Rectangle(left, 1080, 1920, 40), 2,
-                monitor, client, true, false), "taskbar off screen");
+                monitor, client, true, true, false), "taskbar off screen");
             Expect(!EdgeGuard.ShouldRaise(bar, new Rectangle(left + 1920, 1078, 1920, 40), 2,
-                monitor, client, true, false), "mismatched monitor");
+                monitor, client, true, true, false), "mismatched monitor");
         }
     }
 
@@ -46,7 +52,7 @@ internal static class Checks
             nint owner = Native.OwnerAt(b.Probe);
             var client = Native.ClientBounds(owner);
             bool eligible = EdgeGuard.ShouldRaise(b, Native.Bounds(b.Handle), owner,
-                Native.Bounds(owner), client, Native.IsZoomed(owner), false);
+                Native.Bounds(owner), client, Native.IsZoomed(owner), Native.HasResizableCaption(owner), false);
             Console.WriteLine($"screen={b.Screen} bar={Native.Bounds(b.Handle)} " +
                 $"top={Native.IsTopmost(b.Handle)} edge={owner == b.Handle} eligible={eligible}");
         }
